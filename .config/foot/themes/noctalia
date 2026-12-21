@@ -1,0 +1,22 @@
+[colors-dark]
+foreground=e3e2e5
+background=121316
+regular0=43474d
+regular1=ffb4ab
+regular2=aac9ef
+regular3=bcc7d8
+regular4=e3b9e5
+regular5=cfbff0
+regular6=ccc2d8
+regular7=c3c7ce
+bright0=8d9198
+bright1=ffcbc5
+bright2=bcdaff
+bright3=d2d5f3
+bright4=fbc6ff
+bright5=ffc8e2
+bright6=badde1
+bright7=e3e2e5
+selection-foreground=c3c7ce
+selection-background=43474d
+cursor=121316 e3e2e5
