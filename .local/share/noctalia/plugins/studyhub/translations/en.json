@@ -1,0 +1,6 @@
+{
+  "settings.notes_dir.label": "Cards directory",
+  "settings.notes_dir.description": "Folder containing the Markdown files used as cards.",
+  "settings.reserve_space.label": "Reserve space",
+  "settings.reserve_space.description": "Keep tiled windows beside Cards instead of underneath it. Space follows compact or expanded width and is released on close."
+}

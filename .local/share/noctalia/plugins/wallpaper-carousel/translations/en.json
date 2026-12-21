@@ -1,0 +1,10 @@
+{
+  "directory.label": "Wallpaper directory",
+  "directory.description": "Uses the same folder as your existing wallpaper picker.",
+  "preview.label": "Preview on choose",
+  "preview.description": "Temporarily preview selections. Apply keeps the choice; closing restores the previous wallpaper.",
+  "scheme_preview.label": "Preview wallpaper scheme",
+  "scheme_preview.description": "Also apply wallpaper-derived colors while previewing. Requires Preview on choose. Closing restores the previous palette; Apply returns to your configured palette source.",
+  "minimal.label": "Minimal",
+  "minimal.description": "Show only wallpapers, names and palette swatches. Use arrow keys to navigate, Enter to apply and Escape to close."
+}

@@ -1,0 +1,69 @@
+id = "rev/wallpaper-carousel"
+name = "Wallpaper Carousel"
+version = "0.1.0"
+plugin_api = 63
+author = "rev"
+license = "MIT"
+icon = "panorama-horizontal"
+description = "A cinematic bottom wallpaper drawer with favorites and color palettes."
+dependencies = ["python3", "imagemagick"]
+tags = ["wallpaper", "carousel"]
+
+[[setting]]
+key = "wallpaper_dir"
+type = "folder"
+label_key = "directory.label"
+description_key = "directory.description"
+default = "/home/rev/Pictures/Wallpapers/nord"
+
+[[setting]]
+key = "preview_on_choose"
+type = "bool"
+label_key = "preview.label"
+description_key = "preview.description"
+default = false
+
+[[setting]]
+key = "preview_scheme"
+type = "bool"
+label_key = "scheme_preview.label"
+description_key = "scheme_preview.description"
+default = false
+
+[[setting]]
+key = "minimal"
+type = "bool"
+label_key = "minimal.label"
+description_key = "minimal.description"
+default = false
+
+[[service]]
+id = "controller"
+entry = "controller.luau"
+
+[[layer]]
+id = "drawer"
+entry = "drawer.luau"
+layer = "top"
+anchors = ["left", "right", "bottom"]
+width = 0
+height = 520
+margins = {left=0,right=0,bottom=-519}
+exclusive_zone = 0
+keyboard = "on_demand"
+output = "focused"
+visible = false
+
+# Temporary wallpaper display, above the original background but below normal windows.
+[[layer]]
+id = "preview"
+entry = "preview.luau"
+layer = "background"
+anchors = ["top", "bottom", "left", "right"]
+width = 0
+height = 0
+exclusive_zone = -1
+keyboard = "none"
+click_through = true
+output = "focused"
+visible = false

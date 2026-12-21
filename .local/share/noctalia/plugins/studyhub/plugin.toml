@@ -1,0 +1,44 @@
+id = "rev/studyhub"
+name = "Cards"
+version = "0.2.0"
+plugin_api = 63
+author = "rev"
+license = "MIT"
+icon = "cards"
+description = "A sliding revision-card sidebar."
+tags = ["study", "productivity"]
+
+[[setting]]
+key = "notes_dir"
+type = "folder"
+label_key = "settings.notes_dir.label"
+description_key = "settings.notes_dir.description"
+default = "/home/rev/Workspace/notes/scratchpad"
+
+[[setting]]
+key = "reserve_space"
+type = "bool"
+label_key = "settings.reserve_space.label"
+description_key = "settings.reserve_space.description"
+default = false
+
+[[service]]
+id = "controller"
+entry = "controller.luau"
+
+[[widget]]
+id = "toggle"
+entry = "widget.luau"
+
+[[layer]]
+id = "sidebar"
+entry = "sidebar.luau"
+layer = "top"
+anchors = ["top", "bottom", "right"]
+width = 1
+height = 0
+margins = { top = 0, bottom = 0, right = 0 }
+exclusive_zone = 0
+keyboard = "on_demand"
+output = "focused"
+visible = false

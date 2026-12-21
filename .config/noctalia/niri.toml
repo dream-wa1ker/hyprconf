@@ -1,0 +1,13 @@
+[theme.templates.user.niri_overview]
+input_path = "/home/rev/.config/noctalia/niri/overview.kdl"
+output_path = "/home/rev/.config/niri/overview.kdl"
+
+# Niri overview integration; wallpaper/settings remain shared with Hyprland.
+[shell]
+niri_overview_type_to_launch_enabled = true
+niri_overview_close_on_launch_enabled = true
+
+[backdrop]
+enabled = true
+blur_intensity = 0.5
+tint_intensity = 0.3
