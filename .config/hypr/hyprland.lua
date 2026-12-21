@@ -5,7 +5,8 @@ local boot = require("core.bootstrap")
 local lib = require("hyprland.lib")
 
 -- Load the locally built workspace overview before configuring bindings.
-hl.plugin.load(home .. "/Projects/hyprscroll/scrolloverview.so")
+-- hl.plugin.load(home .. "/Projects/hyprscroll/scrolloverview.so")
+hl.exec_cmd("hyprpm reload")
 
 hl.config({
     plugin = {
