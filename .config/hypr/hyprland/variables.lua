@@ -25,10 +25,11 @@ return {
     apps                            = {
         terminal = terminals[primaryTerminal],
         secondaryTerminal = terminals[secondaryTerminal],
-        browser = { command = "chromium", classes = { "chromium" } },
+        browser = { command = "chromium", classes = { "chromium" }, shared_process = true },
         editor = { command = "nvim", terminal = true },
         fileManager = {
             command = "luciole",
+            shared_process = true, -- New windows come from the existing process; exec rules cannot follow it.
             terminal = false,
             classes = { "dev.noctalia.luciole" },
             geometry = { w = 1000, h = 600, x = 100, y = 100 },
@@ -125,9 +126,6 @@ return {
     windowGapsIn                    = 5,
     windowGapsOut                   = 10,
     singleWindowGapsOut             = 10,
-    -- Special overlay left gap depends on the normal workspace underneath.
-    specialWorkspaceEmptyLeftGap    = 50,
-    specialWorkspaceOccupiedLeftGap = 10,
 
     -- Window styling
     windowOpacity                   = 0.80,

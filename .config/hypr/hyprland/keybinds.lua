@@ -739,7 +739,7 @@ local bindings = {
         id = "floatingBrowser",
         key = "SHIFT + SUPER + B",
         description = "Launch Web Browser in (Floating)",
-        build_action = function() return apps.launch("browser", { floating = true }) end,
+        build_action = function() return apps.launch("browser", { floating = true, args = { "--new-window" } }) end,
     },
     {
         id = "floatingEditor",

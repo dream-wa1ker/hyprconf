@@ -60,11 +60,19 @@ local lib = require("hyprland.lib")
 lib.ensure_dir = function() end
 lib.write_file_if_missing = function() return false end
 assert(loadfile(config .. "/hyprland.lua"))()
+for _, command in ipairs(state.startup) do
+    assert(command ~= "hyprpm reload", "plugin manager must not run on config reload")
+end
 for _, callback in ipairs(events["hyprland.start"] or {}) do callback() end
+local plugin_loads = 0
+for _, command in ipairs(state.startup) do
+    if command == "hyprpm reload" then plugin_loads = plugin_loads + 1 end
+end
+assert(plugin_loads == 1, "enabled plugins must be loaded once at session start")
 table.sort(state.startup)
 table.sort(state.bindings, function(a,b) return encode(a) < encode(b) end)
 assert(#errors == 0, table.concat(errors, "\n"))
-assert(#state.bindings == 186, "binding count changed")
+assert(#state.bindings == 193, "binding count changed")
 assert(#state.gestures == 9, "gesture count changed")
 for _, command in ipairs(state.startup) do assert(not command:find(".dotfiles", 1, true), "retired startup dependency") end
 for _, bind in ipairs(state.bindings) do assert(not encode(bind):find(".dotfiles", 1, true), "retired binding dependency") end
@@ -78,5 +86,5 @@ if arg[2] == "--snapshot" then
         output(key .. "=" .. encode(state[key]))
     end
 else
-    output("PASS: full config loads; 186 bindings, 9 gestures, merged apps/settings, startup and event handlers")
+    output("PASS: full config loads; 193 bindings, 9 gestures, merged apps/settings, startup and event handlers")
 end

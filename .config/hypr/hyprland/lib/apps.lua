@@ -10,6 +10,7 @@ local fields = {
     classes = true,
     geometry = true,
     auto_float = true,
+    shared_process = true,
     exec_args = true
 }
 
@@ -36,7 +37,7 @@ local function validate(app)
     if app.command ~= nil and (type(app.command) ~= "string" or not app.command:match("%S")) then
         return nil, "command must be a nonempty string"
     end
-    for _, key in ipairs({ "terminal", "auto_float" }) do
+    for _, key in ipairs({ "terminal", "auto_float", "shared_process" }) do
         if app[key] ~= nil and type(app[key]) ~= "boolean" then return nil, key .. " must be a boolean" end
     end
     for _, key in ipairs({ "classes", "exec_args" }) do
@@ -52,8 +53,8 @@ local function validate(app)
     if not app.command and not (app.classes and #app.classes > 0) then
         return nil, "application needs a command or window classes"
     end
-    if app.auto_float and not (app.classes and #app.classes > 0) then
-        return nil, "auto_float requires explicit window classes"
+    if (app.auto_float or app.shared_process) and not (app.classes and #app.classes > 0) then
+        return nil, "auto_float/shared_process requires explicit window classes"
     end
     return true
 end
@@ -118,14 +119,70 @@ function M.float_rule(key, extra)
     return effects
 end
 
--- Return a dispatcher: constructing a binding never launches an application.
+-- Shared-process apps create windows outside the launcher process tree. Arm a
+-- class rule only around this request; existing windows keep their own layout.
+local launch_rules, pending_launches = {}, {}
+local watching_launches = false
+local function clear_launch(id, request)
+    if pending_launches[id] ~= request then return end
+    request.rule:set_enabled(false)
+    pending_launches[id] = nil
+end
+
+local function shared_launch(id, command, effects)
+    if not watching_launches then
+        watching_launches = true
+        hl.on("window.open", function(win)
+            if not (win and win.mapped) then return end
+            for app_id, request in pairs(pending_launches) do
+                if not request.consumed and M.find(win.class) == M.get(app_id) then
+                    request.consumed = true
+                    -- Let the mapping event finish before disabling its static rule.
+                    hl.timer(function() clear_launch(app_id, request) end,
+                        { timeout = 1, type = "oneshot" })
+                end
+            end
+        end)
+    end
+    local previous = pending_launches[id]
+    if previous then clear_launch(id, previous) end
+    if effects then
+        local mode = effects.pseudo and "pseudo" or "float"
+        local key = id .. "." .. mode
+        local rule = launch_rules[key]
+        if not rule then
+            local spec = {}
+            for name, value in pairs(effects) do spec[name] = value end
+            spec.name = "launch." .. key
+            spec.match = { class = geometry.class_pattern(id, { classes = M.get(id).classes }) }
+            spec.enabled = false
+            rule = hl.window_rule(spec)
+            launch_rules[key] = rule
+        end
+        local request = { rule = rule }
+        pending_launches[id] = request
+        rule:set_enabled(true)
+        -- Failed launches must not leave a permanent class rule behind.
+        hl.timer(function() clear_launch(id, request) end,
+            { timeout = 5000, type = "oneshot" })
+    end
+    return hl.dispatch(hl.dsp.exec_cmd(command, effects))
+end
+
+-- Building a binding never launches an application or registers a rule.
 function M.launch(id, options)
     options = options or {}
     local effects
     if options.floating or options.pseudo then
         effects = M.float_rule(id, { float = options.floating, pseudo = options.pseudo })
     end
-    return hl.dsp.exec_cmd(M.command(id, options.args), effects)
+    local command = M.command(id, options.args)
+    if M.get(id).shared_process then
+        local ok, err = validate(M.get(id))
+        assert(ok, id .. ": " .. tostring(err))
+        return function() return shared_launch(id, command, effects) end
+    end
+    return hl.dsp.exec_cmd(command, effects)
 end
 
 function M.floating_rule(id)

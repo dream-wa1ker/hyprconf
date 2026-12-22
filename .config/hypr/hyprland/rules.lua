@@ -19,7 +19,7 @@ local window_rules = {
     -- through; everything else stays universally transparent as you asked.
     ------------------------------------------------------------------
     { match = { class = "mpv" },                  tag = "+opaque_app" }, -- video playback
-    { match = { class = "org.kde.okular" },       tag = "+opaque_app" }, -- document/image reader
+    -- { match = { class = "org.kde.okular" },       tag = "+opaque_app" }, -- document/image reader
     { match = { class = "swappy" },               tag = "+opaque_app" }, -- screenshot editor
     { match = { class = "org.quickshell" },       tag = "+opaque_app" },
     { match = { tag = "opaque_app" },             opaque = true },
@@ -55,7 +55,6 @@ local window_rules = {
         rounding  = 10,
     },
 
-    { match = { class = "org.kde.plasma-systemmonitor" }, workspace = "special:sysmon" },
 
     ------------------------------------------------------------------
     -- File pickers / system dialogs by window title (float + center,
@@ -122,9 +121,18 @@ local window_rules = {
     { match = { class = ".*bluedevilwizard" },   float = true }, -- Bluetooth pairing wizard
     { match = { title = ".*Welcome" },           float = true },
     { match = { title = ".*Shell conflicts.*" }, float = true },
-
     { utility = "kdePortal" },
     { utility = "zotero" },
+
+
+
+    {
+        match = { class = "org.kde.gwenview" },
+        float = true,
+        size = { "(monitor_w*0.50)", "(monitor_h*0.50)" },
+        move = { "(monitor_w*0.40)", "(monitor_h*0.40)" },
+
+    },
 
     ------------------------------------------------------------------
     -- Move (offscreen / repositioned windows)
@@ -169,12 +177,12 @@ local window_rules = {
     -- Tearing: force immediate presentation for latency-sensitive/
     -- frame-perfect content (games, .exe under wine/proton)
     ------------------------------------------------------------------
-    { match = { title = ".*\\.exe" },       immediate = true },
-    { match = { title = ".*minecraft.*" },  immediate = true },
-    { match = { class = "^(steam_app).*" }, immediate = true },
+    { match = { title = ".*\\.exe" },            immediate = true },
+    { match = { title = ".*minecraft.*" },       immediate = true },
+    { match = { class = "^(steam_app).*" },      immediate = true },
 
     -- No shadow for tiled windows (only floating windows get shadows)
-    { match = { float = false },            no_shadow = true },
+    { match = { float = false },                 no_shadow = true },
     { utility = "noctalia" },
 }
 
@@ -210,7 +218,8 @@ boot.apply_all(hl.window_rule, expanded, "rules.window")
 local workspace_rules = {
     -- Special workspaces scroll right; normal workspaces inherit dwindle and scroll down when toggled.
     {
-        workspace = "s[true]", layout = "scrolling",
+        workspace = "s[true]",
+        layout = "scrolling",
         layout_opts = { direction = "right" },
     },
     -- Smart gaps: no gaps when a workspace/monitor has exactly one window
@@ -218,8 +227,10 @@ local workspace_rules = {
     { workspace = "f[1]s[false]",   gaps_out = vars.singleWindowGapsOut },
 
     {
-        workspace = "special:special", layout = "scrolling",
-        layout_opts = { direction = "right" }, gaps_out = 10,
+        workspace = "special:special",
+        layout = "scrolling",
+        layout_opts = { direction = "right" },
+        gaps_out = 10,
     },
 }
 

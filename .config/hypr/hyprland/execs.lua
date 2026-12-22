@@ -7,6 +7,7 @@ local apps = require("hyprland.lib.apps")
 local special = require("hyprland.lib.special_workspace")
 
 hl.on("hyprland.start", function()
+    hl.exec_cmd("hyprpm reload")
     hl.exec_cmd(lib.shell_quote(vars.shell))
     hl.exec_cmd("hyprctl setcursor " .. vars.cursorTheme .. " " .. vars.cursorSize)
     -- Core components (authentication, lock screen, notification daemon)

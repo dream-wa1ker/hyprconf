@@ -468,8 +468,8 @@ disk_used_activity_threshold = 40
 
 [theme]
 builtin = "Nord"
-community_palette = "Tokyo Night Moon"
-custom_palette = ""
+community_palette = "Ayu Blue"
+custom_palette = "__wallpaper_carousel_preview"
 mode = "dark"
 source = "wallpaper"
 wallpaper_scheme = "m3-content"
@@ -478,12 +478,10 @@ wallpaper_scheme = "m3-content"
     builtin_ids = [ "btop", "cava", "foot", "gtk3", "gtk4", "hyprland", "kcolorscheme", "kitty", "luciole", "qt" ]
     community_ids = [
         "codex",
-        "opencode",
         "spicetify",
         "chromium-based",
         "zen-browser",
         "gimp",
-        "inkscape",
         "libreoffice",
         "neovim",
         "obsidian",
@@ -494,7 +492,6 @@ wallpaper_scheme = "m3-content"
         "bat",
         "eza",
         "fzf",
-        "konsole",
         "lazygit",
         "starship",
         "tmux",
@@ -509,7 +506,7 @@ transition_duration = 700
 transition_on_startup = true
 
     [wallpaper.default]
-    path = "/home/rev/Pictures/Wallpapers/nord/uncharted.png"
+    path = "/home/rev/Pictures/Wallpapers/nord/nord-hackerman.png"
 
     [wallpaper.last]
     path = "/home/rev/Pictures/Wallpapers/nord/uncharted.png"
