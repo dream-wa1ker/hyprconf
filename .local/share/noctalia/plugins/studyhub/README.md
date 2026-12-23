@@ -18,8 +18,11 @@ in place. The existing Notes bar button now toggles Cards.
 - Outside-click leaves Cards open. The header X or the bar button closes it.
 
 The sidebar keeps its fixed right edge, flush placement, concave joins, bar-linked
-opacity, and Hyprland blur. Search matches filenames and content. The list refreshes
-once per second outside editing; Refresh also reloads it manually.
+opacity, and Hyprland blur. Search matches filenames and content. The list checks file metadata
+once per second while open and outside editing. Unchanged notes reuse cached previews
+and search text; the UI redraws only after changes. The selected reader also checks
+its contents for external edits. Refresh forces a complete reread. Closed Cards do
+not poll the notes directory.
 
 Saves compare the disk contents with the original before replacing a file. If another
 app changed it, Cards refuses to overwrite it and preserves the draft in the plugin

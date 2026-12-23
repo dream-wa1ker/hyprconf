@@ -107,7 +107,7 @@ end
 
 cards.init(render, function() noctalia.state.set("mode", "expanded") end)
 noctalia.setUpdateInterval(1000)
-function update() if not animating then cards.tick() end end
+function update() if not animating and mode ~= "closed" then cards.tick() end end
 function onExit() cards.save() end
 function onConfigChanged()
     if not cards.reloadSettings() then return end

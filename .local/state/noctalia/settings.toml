@@ -206,7 +206,6 @@ enabled = true
 
     [hot_corners.bottom_right]
     action = "command"
-    command = "noctalia msg panel-toggle noctalia/notes:panel"
 
     [hot_corners.top_left]
     action = "window_switcher"
@@ -440,8 +439,8 @@ enabled = [
     "noctalia/wallhaven",
     "ashur-d/wallpaper-widget",
     "ankitkumar/shloka",
-    "rev/studyhub",
-    "rev/wallpaper-carousel"
+    "rev/wallpaper-carousel",
+    "rev/studyhub"
 ]
 
 [shell]

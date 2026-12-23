@@ -5,32 +5,81 @@ local data = noctalia.pluginDataDir()
 local pinPath = data .. "/pins.json"
 local pins = noctalia.json.decode(noctalia.readFile(pinPath) or "{}") or {}
 local files, query, selected, buffer, baseline = {}, "", nil, "", ""
+local cache = {}
 local editing, dirty, status, revision = false, false, "", 0
 local redraw, expand
 local function path(name) return dir .. "/" .. name end
 local function errorMessage(message)
+    if status ~= message then noctalia.notify("Cards", message) end
     status = message
-    noctalia.notify("Cards", message)
 end
-local function refresh()
+-- Slice before cleaning Markdown: string patterns must never scan a whole note
+-- just to display a three-line preview. Keep valid UTF-8 at the cut boundary.
+local function prefix(text, limit)
+    if #text <= limit then return text end
+    while limit > 0 do
+        local nextByte = text:byte(limit + 1)
+        if not nextByte or nextByte < 128 or nextByte >= 192 then break end
+        limit = limit - 1
+    end
+    return text:sub(1, limit)
+end
+
+local function cardData(name, text, info)
+    local head = prefix(text, 512)
+    return {
+        name = name, text = text, mtime = info.mtime, size = info.size,
+        title = head:match("^#%s+([^\n]+)") or name:sub(1, -4),
+        preview = prefix(head:gsub("[#*`>]", ""):gsub("%s+", " "), 180),
+        search = (name .. "\n" .. text):lower(),
+    }
+end
+
+-- Metadata avoids reading unchanged files. The selected reader is also checked
+-- directly, so same-size edits within one timestamp tick are still detected.
+local function refresh(force)
     local entries, err = noctalia.listDir(dir)
-    if not entries then errorMessage("Cannot read cards directory: " .. tostring(err)); return end
-    files = {}
+    if not entries then errorMessage("Cannot read cards directory: " .. tostring(err)); return false end
+    local nextFiles, nextCache, changed = {}, {}, false
     for _, name in ipairs(entries) do
         if name:sub(1,1) ~= "." and name:lower():sub(-3) == ".md" then
             local info = noctalia.fileInfo(path(name))
             if info and not info.isDir then
-                local text = noctalia.readFile(path(name))
-                if text then table.insert(files, {name=name, text=text, mtime=info.mtime or 0}) end
+                local previous = cache[name]
+                local card = previous
+                if force or not previous or info.mtime == nil
+                    or info.mtime ~= previous.mtime or info.size ~= previous.size
+                    or (name == selected and not editing) then
+                    local text = noctalia.readFile(path(name))
+                    if text then
+                        if previous and text == previous.text then
+                            previous.mtime, previous.size = info.mtime, info.size
+                        else
+                            card = cardData(name, text, info)
+                            changed = true
+                        end
+                    end
+                end
+                if card then
+                    nextCache[name] = card
+                    table.insert(nextFiles, card)
+                end
             end
         end
     end
-    table.sort(files, function(a,b)
+    table.sort(nextFiles, function(a,b)
         if (pins[a.name] == true) ~= (pins[b.name] == true) then return pins[a.name] == true end
-        if a.mtime ~= b.mtime then return a.mtime > b.mtime end
+        if (a.mtime or 0) ~= (b.mtime or 0) then return (a.mtime or 0) > (b.mtime or 0) end
         return a.name < b.name
     end)
+    if #nextFiles ~= #files then changed = true end
+    for index, card in ipairs(nextFiles) do
+        if not files[index] or files[index].name ~= card.name then changed = true; break end
+    end
+    files, cache = nextFiles, nextCache
+    return changed
 end
+
 function M.save()
     if not dirty or not selected then return true end
     local disk = noctalia.readFile(path(selected))
@@ -45,7 +94,7 @@ function M.save()
     if ok then ok, err = noctalia.renameFile(tmp, path(selected)) end
     if not ok then errorMessage("Save failed: " .. tostring(err)); return false end
     baseline, dirty, status = buffer, false, "Saved"
-    refresh()
+    refresh(true)
     return true
 end
 local function open(name)
@@ -111,55 +160,64 @@ function M.reloadSettings()
     local directory=noctalia.getConfig("notes_dir")
     if directory~=dir then
         if not M.save() then return false end
-        dir=directory;selected=nil;editing=false;dirty=false;status=""
+        dir=directory;selected=nil;editing=false;dirty=false;status="";cache={};files={}
         refresh()
     end
     return true
 end
 function M.tick()
     if dirty then
-        if M.save() then redraw() end
+        local previousStatus = status
+        local saved = M.save()
+        if saved or status ~= previousStatus then redraw() end
     elseif not editing then
-        refresh()
-        if selected then
-            local text = noctalia.readFile(path(selected))
-            if text and text ~= baseline then buffer, baseline = text, text; revision=revision+1 end
+        local changed = refresh()
+        local card = selected and cache[selected]
+        if card and card.text ~= baseline then
+            buffer, baseline = card.text, card.text
+            revision = revision + 1
+            changed = true
         end
-        redraw()
+        if changed then redraw() end
     end
 end
+
 function M.render(expanded, totalWidth)
     -- Reveal the index progressively as the surface widens, preserving the reader.
     local indexWidth = expanded and math.max(0, math.min(240, totalWidth - 450)) or 0
     local split = expanded and indexWidth > 0
-    local rows = {}
-    local needle = query:lower()
-    for _, card in ipairs(files) do
-        local name = card.name
-        if needle == "" or (name .. "\n" .. card.text):lower():find(needle,1,true) then
-            local title = card.text:match("^#%s+([^\n]+)") or name:sub(1,-4)
-            table.insert(rows, ui.column({ key=name, padding=12, gap=8, radius=12,
-                fill=selected == name and "secondary_container/0.6" or "surface_container/0.6",
-                onClick=function() open(name) end }, {
-                ui.row({gap=6,align="center"},{
-                    ui.label({text=title,fontWeight="bold",flexGrow=1,maxLines=1}),
-                    ui.button({glyph=pins[name] and "pinned-filled" or "pin",variant="ghost",tooltip="Pin card",onClick=function() togglePin(name) end}),
-                }),
-                ui.label({text=card.text:gsub("[#*`>]", ""):gsub("%s+"," "):sub(1,180), maxLines=3,color="on_surface_variant",fontSize=12}),
-                ui.label({text=name,fontSize=10,color="on_surface_variant",maxLines=1}),
-            }))
+    -- Compact reading does not need to construct an invisible card index.
+    local list
+    if not selected or split then
+        local rows = {}
+        local needle = query:lower()
+        for _, card in ipairs(files) do
+            local name = card.name
+            if needle == "" or card.search:find(needle,1,true) then
+                local title = card.title
+                table.insert(rows, ui.column({ key=name, padding=12, gap=8, radius=12,
+                    fill=selected == name and "secondary_container/0.6" or "surface_container/0.6",
+                    onClick=function() open(name) end }, {
+                    ui.row({gap=6,align="center"},{
+                        ui.label({text=title,fontWeight="bold",flexGrow=1,maxLines=1}),
+                        ui.button({glyph=pins[name] and "pinned-filled" or "pin",variant="ghost",tooltip="Pin card",onClick=function() togglePin(name) end}),
+                    }),
+                    ui.label({text=card.preview, maxLines=3,color="on_surface_variant",fontSize=12}),
+                    ui.label({text=name,fontSize=10,color="on_surface_variant",maxLines=1}),
+                }))
+            end
         end
+        if #rows == 0 then table.insert(rows,ui.label({text="No cards found",color="on_surface_variant"})) end
+        list = ui.column({key="card-list",gap=12,padding=0,width=split and 240 or nil,flexGrow=split and 0 or 1},{
+            ui.row({gap=6},{
+                ui.input({key="card-search",value=query,placeholder="Search cards…",flexGrow=1,onChange=function(value) query=value; redraw() end}),
+                ui.button({glyph="plus",tooltip="New card",onClick=create}),
+                ui.button({glyph="refresh",variant="ghost",tooltip="Refresh",onClick=function() refresh(true); redraw() end}),
+            }),
+            ui.scroll({key="card-scroll",flexGrow=1,gap=10,padding=0},rows),
+            ui.label({text=tostring(#files) .. " Markdown cards",fontSize=11,color="on_surface_variant"}),
+        })
     end
-    if #rows == 0 then table.insert(rows,ui.label({text="No cards found",color="on_surface_variant"})) end
-    local list = ui.column({key="card-list",gap=12,padding=0,width=split and 240 or nil,flexGrow=split and 0 or 1},{
-        ui.row({gap=6},{
-            ui.input({key="card-search",value=query,placeholder="Search cards…",flexGrow=1,onChange=function(value) query=value; redraw() end}),
-            ui.button({glyph="plus",tooltip="New card",onClick=create}),
-            ui.button({glyph="refresh",variant="ghost",tooltip="Refresh",onClick=function() refresh(); redraw() end}),
-        }),
-        ui.scroll({key="card-scroll",flexGrow=1,gap=10,padding=0},rows),
-        ui.label({text=tostring(#files) .. " Markdown cards",fontSize=11,color="on_surface_variant"}),
-    })
     if not selected and not split then return list end
     local detail
     if selected then
